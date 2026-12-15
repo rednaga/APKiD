@@ -61,15 +61,8 @@ def make_zip(entries: Dict[str, bytes]) -> io.BytesIO:
 
 
 def make_xz_zip(entries: Dict[str, bytes], declared_sizes: Optional[Dict[str, int]] = None) -> io.BytesIO:
-    """Build a ZIP archive whose entries use XZ compression (method 95).
-
-    `zipfile` can only write stored and deflated entries, so the archive is
-    assembled by hand. APKiD handles method 95 through its own lzma branch
-    because `zipfile` raises NotImplementedError for it.
-
-    `declared_sizes` overrides the uncompressed size recorded in the ZIP
-    headers, which lets tests build entries whose headers lie about their size.
-    """
+    """Build a ZIP with XZ-compressed (method 95) entries, which zipfile cannot
+    write. `declared_sizes` overrides the uncompressed size in the headers."""
     declared_sizes = declared_sizes or {}
     local_headers = b''
     central_directory = b''

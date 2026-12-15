@@ -49,15 +49,9 @@ SCANNABLE_FILE_MAGICS: Dict[str, Set[bytes]] = {
 }
 XZ_COMPRESSION_TYPE = 95
 DEFAULT_ENTRY_MAX_SCAN_SIZE = 100 * 1024 * 1024
-# The LZMA2 decoder allocates memory proportional to the dictionary size, which
-# the stream header declares. Entry bodies are otherwise capped by the scan
-# budget, so this floor only has to cover real-world encoder presets: xz -9 uses
-# a 64 MiB dictionary, plus a little room for the decoder's own state.
+# Floor for the decoder memlimit: xz -9 presets use a 64 MiB dictionary.
 MIN_DECODER_MEMORY = 128 * 1024 * 1024
-# Compressed XZ bytes are read in blocks, so a lying `compress_size` cannot force
-# the whole entry into memory before the decoder gets a say.
 XZ_COMPRESSED_READ_SIZE = 64 * 1024
-# Number of leading bytes `_should_scan()` needs to run the magic check.
 SCAN_MAGIC_SIZE = 4
 ENTRY_READ_CHUNK_SIZE = 1024 * 1024
 ZIP_LFH_SIG_SIZE = 4
@@ -218,8 +212,7 @@ class Scanner(object):
 
         try:
             with zf.open(info) as entry:
-                # Early reject based on declared size; also sufficient since
-                # `ZipExtFile` stops reading at `info.file_size`.
+                # zipfile never yields more than info.file_size, so the declared size is enough
                 if budget is not None and info.file_size > budget:
                     if self.options.verbose:
                         print(f"[W] Skipping entry {info.filename}: "
@@ -235,8 +228,7 @@ class Scanner(object):
                 if budget is None:
                     entry_buffer.write(entry.read())
                 else:
-                    # Read in chunks to bound allocation even when the header
-                    # understates the size.
+                    # Chunked reads bound allocation if the header understates the size.
                     while True:
                         chunk = entry.read(ENTRY_READ_CHUNK_SIZE)
                         if not chunk:
@@ -252,13 +244,10 @@ class Scanner(object):
         except NotImplementedError:
             # XZ-compression
             if info.compress_type == XZ_COMPRESSION_TYPE:
-                # `--typing filename` only needs the entry name, so it can be
-                # decided without decompressing anything.
+                # filename typing decides on the name alone, hence the empty buffer
                 if self.options.typing == 'filename' and not self._should_scan(io.BytesIO(b''), info.filename):
                     return
-                # Only `--typing magic` needs the filter to peek at the
-                # decompressed bytes; `filename` was decided above, and
-                # `typing` None scans everything.
+
                 def peek_magic(head: bytes) -> bool:
                     return self._should_scan(io.BytesIO(head), info.filename)
 
@@ -296,10 +285,7 @@ class Scanner(object):
 
     def _decompress_xz_entry(self, raw_zip: IO, info: zipfile.ZipInfo, data_offset: int,
                              should_scan: Callable[[bytes], bool] = None) -> Union[bytes, None]:
-        """Decompress an XZ-compressed ZIP entry within a bounded budget.
-
-        Returns the decompressed bytes, or None when the entry is rejected.
-        """
+        """Decompress an XZ-compressed ZIP entry; None when the entry is rejected."""
         max_size = self.options.entry_max_scan_size
         budget = max_size if max_size > 0 else None
 

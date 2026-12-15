@@ -118,9 +118,6 @@ def test_scan_skips_xz_entry_over_max_scan_size(scanner: Scanner):
 
 
 def test_scan_reads_entries_in_chunks_when_budgeted(scanner: Scanner, monkeypatch):
-    # A DEFLATE header can understate `file_size`; a single unbounded `read()`
-    # would let `zipfile` inflate the whole entry in one call before trimming
-    # to the declared size, so the budgeted path reads in fixed-size chunks.
     monkeypatch.setattr('apkid.apkid.ENTRY_READ_CHUNK_SIZE', 8)
     reads = []
     real_read = zipfile.ZipExtFile.read
@@ -157,11 +154,7 @@ def test_decompress_xz_entry_handles_concatenated_streams(scanner: Scanner):
 
 
 def test_decompress_xz_entry_applies_memory_limit_to_later_streams(scanner: Scanner, monkeypatch):
-    # Every decoder, including the one rebuilt for each concatenated stream, has
-    # to carry the memory limit. Encoding a stream that declares a large
-    # dictionary is not an option here: the encoder allocates roughly ten times
-    # the dictionary size just to compress a few bytes, so the test records the
-    # limit each decoder is constructed with instead.
+    # Recording the memlimits is cheaper than encoding a huge-dictionary stream.
     scanner.options.entry_max_scan_size = 1024
     limits = []
     real_decompressor = lzma.LZMADecompressor
@@ -202,9 +195,6 @@ def test_decompress_xz_entry_bounds_concatenated_streams(scanner: Scanner):
 
 
 def test_decompress_xz_entry_keeps_valid_stream_before_trailing_junk(scanner: Scanner):
-    # `lzma.decompress()` ignores a tail that is not a stream and returns what
-    # the valid streams produced, so this path has to do the same instead of
-    # discarding the whole entry.
     payload = lzma.compress(b'AAAABBBB') + b'not-an-xz-stream'
     info = zipfile.ZipInfo('classes.dex')
     info.file_size = 8
@@ -215,9 +205,6 @@ def test_decompress_xz_entry_keeps_valid_stream_before_trailing_junk(scanner: Sc
 
 
 def test_decompress_xz_entry_honours_decoder_memory_limit(scanner: Scanner, monkeypatch):
-    # Encoding a stream that declares a huge dictionary would need a huge
-    # encoder, so the floor is patched down instead and a normal stream is
-    # expected to be rejected rather than decoded.
     monkeypatch.setattr('apkid.apkid.MIN_DECODER_MEMORY', 1024)
     scanner.options.entry_max_scan_size = 0
     payload = lzma.compress(b'A' * 4096)
@@ -229,8 +216,6 @@ def test_decompress_xz_entry_honours_decoder_memory_limit(scanner: Scanner, monk
 
 
 def test_decompress_xz_entry_reads_compressed_data_in_blocks(scanner: Scanner, monkeypatch):
-    # `compress_size` is attacker-controlled, so the compressed payload is not
-    # buffered up front; the decoder is fed in blocks instead.
     monkeypatch.setattr('apkid.apkid.XZ_COMPRESSED_READ_SIZE', 16)
     payload = lzma.compress(b'A' * 4096)
     info = zipfile.ZipInfo('classes.dex')
@@ -250,8 +235,6 @@ def test_decompress_xz_entry_reads_compressed_data_in_blocks(scanner: Scanner, m
 
 
 def test_decompress_xz_entry_reads_past_a_stream_boundary(scanner: Scanner, monkeypatch):
-    # A stream that ends exactly on a read boundary has no `unused_data`; the
-    # entry is not over as long as compressed bytes are left.
     first = lzma.compress(b'AAAA')
     payload = first + lzma.compress(b'BBBB')
     monkeypatch.setattr('apkid.apkid.XZ_COMPRESSED_READ_SIZE', len(first))
@@ -263,8 +246,7 @@ def test_decompress_xz_entry_reads_past_a_stream_boundary(scanner: Scanner, monk
 
 
 def test_decompress_xz_entry_filters_on_entry_bytes(scanner: Scanner):
-    # The filter sees the entry, not the first stream, so a short first stream
-    # must not decide the magic check on its own.
+    # The filter sees the whole entry, so the short first stream can't decide it alone
     payload = lzma.compress(b'de') + lzma.compress(b'x\nAAAA')
     info = zipfile.ZipInfo('classes.dex')
     info.file_size = 8
@@ -280,8 +262,6 @@ def test_decompress_xz_entry_filters_on_entry_bytes(scanner: Scanner):
 
 
 def test_decompress_xz_entry_discards_a_stream_that_never_completes(scanner: Scanner, monkeypatch):
-    # Data that failed to decompress is not a partial entry: only completed
-    # streams are kept, as with `lzma.decompress()`.
     monkeypatch.setattr('apkid.apkid.XZ_COMPRESSED_READ_SIZE', 16)
     payload = bytearray(lzma.compress(b'B' * 4096))
     payload[-1] ^= 0xFF
@@ -293,9 +273,6 @@ def test_decompress_xz_entry_discards_a_stream_that_never_completes(scanner: Sca
 
 
 def test_decompress_xz_entry_rejects_a_truncated_later_stream(scanner: Scanner):
-    # Runs out of input inside the second stream. `lzma.decompress()` raises
-    # here even though the first stream completed, so the entry is malformed
-    # rather than a valid prefix worth scanning.
     first = lzma.compress(b'A' * 4096)
     payload = first + lzma.compress(b'B' * 4096)[:-8]
     info = zipfile.ZipInfo('classes.dex')
@@ -306,9 +283,7 @@ def test_decompress_xz_entry_rejects_a_truncated_later_stream(scanner: Scanner):
 
 
 def test_decompress_xz_entry_accepts_stream_padding(scanner: Scanner):
-    # Trailing null bytes in multiples of four are valid XZ Stream Padding,
-    # not a new stream. (`lzma.decompress()` rejects padding, so it cannot be
-    # used as the reference here.)
+    # Trailing nulls in multiples of four are valid XZ Stream Padding
     payload = lzma.compress(b'AAAA') + b'\x00' * 8
     info = zipfile.ZipInfo('classes.dex')
     info.file_size = 4
@@ -329,7 +304,6 @@ def test_decompress_xz_entry_accepts_padding_between_streams(scanner: Scanner):
 
 
 def test_decompress_xz_entry_rejects_invalid_stream_padding(scanner: Scanner):
-    # Stream Padding has to be a multiple of four null bytes.
     payload = lzma.compress(b'AAAA') + b'\x00' * 2
     info = zipfile.ZipInfo('classes.dex')
     info.file_size = 4
@@ -339,9 +313,6 @@ def test_decompress_xz_entry_rejects_invalid_stream_padding(scanner: Scanner):
 
 
 def test_decompress_xz_entry_rejects_later_stream_over_memory_limit(scanner: Scanner, monkeypatch):
-    # A later stream that declares a larger dictionary than the decoder may
-    # allocate is not a bad tail: the entry is rejected instead of returning
-    # the completed first stream.
     monkeypatch.setattr('apkid.apkid.MIN_DECODER_MEMORY', 128 * 1024)
     scanner.options.entry_max_scan_size = 0
     first = lzma.compress(b'A' * 4096, filters=[{'id': lzma.FILTER_LZMA2, 'dict_size': 4096}])
@@ -354,7 +325,6 @@ def test_decompress_xz_entry_rejects_later_stream_over_memory_limit(scanner: Sca
 
 
 def test_scan_applies_typing_to_xz_entries(scanner: Scanner):
-    # The XZ branch used to scan every entry regardless of `--typing`.
     entries = {'classes.dex': b'\x89PNG\r\n\x1a\n' + b'A' * 128}
     with make_temp_xz_zip(entries) as tz:
         results = scanner.scan_file(tz.name)
@@ -381,7 +351,6 @@ def test_scan_scans_regular_entry_at_max_scan_size(scanner: Scanner):
 
 
 def test_scan_scans_short_entry_at_a_small_budget(scanner: Scanner):
-    # Entries shorter than the magic size still fit a budget that small.
     scanner.options.entry_max_scan_size = 3
     scanner.options.typing = 'filename'
     entries = {'classes.dex': b'dex'}
