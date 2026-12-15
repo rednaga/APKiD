@@ -700,9 +700,10 @@ rule naga : packer
     $lib2  = "libchaosvmp.so"
     $lib3  = "libxloader.so"
     $asset = "assets/maindata/fake_classes.dex"
+    $xmore = /libxmoresdk(-legacy)?\.so/
 
   condition:
-    is_apk and any of them
+    is_apk and (any of ($lib, $lib2, $asset) or ($lib3 and not $xmore))
 }
 
 rule alibaba : packer
