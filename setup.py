@@ -48,7 +48,7 @@ def package_files(directory):
 
 install_requires = [
     # Pinned: compiled rules are tied to the exact engine build.
-    'yarax-python-dex==1.20.1',
+    'yarax-python-dex==1.25.0',
 ]
 
 dev_requires = [
@@ -78,6 +78,7 @@ setup(
     author=apkid.__author__,
     author_email='rednaga@protonmail.com',
     license=apkid.__license__,
+    python_requires='>=3.11',
     classifiers=[
         'Development Status :: 5 - Production/Stable',
         'Environment :: Console',
@@ -85,8 +86,9 @@ setup(
         'License :: OSI Approved :: GNU General Public License v3 (GPLv3)',
         'License :: Other/Proprietary License',
         'Natural Language :: English',
-        'Programming Language :: Python :: 3.6',
-        'Programming Language :: Python :: 3.7',
+        'Programming Language :: Python :: 3.11',
+        'Programming Language :: Python :: 3.12',
+        'Programming Language :: Python :: 3.13',
         'Topic :: Security',
         'Topic :: Utilities',
     ],

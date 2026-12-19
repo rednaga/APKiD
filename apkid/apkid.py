@@ -132,6 +132,9 @@ class Scanner(object):
             self.scanner.set_timeout(self.options.timeout)
         except Exception:
             pass
+        # APKiD never reads ScanResults.module_outputs
+        if hasattr(self.scanner, 'set_collect_module_outputs'):
+            self.scanner.set_collect_module_outputs(False)
 
     def _scan_data(self, data: bytes):
         # yara-x raises TimeoutError on timeout (unlike yara which returns
