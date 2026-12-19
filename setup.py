@@ -48,7 +48,7 @@ def package_files(directory):
 
 install_requires = [
     # Pinned: compiled rules are tied to the exact engine build.
-    'yarax-python-dex==1.25.0',
+    'yarax-python-dex==1.25.1',
 ]
 
 dev_requires = [

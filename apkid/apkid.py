@@ -29,8 +29,10 @@ import lzma
 import os
 import struct
 import sys
+import threading
 import traceback
 import zipfile
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Union, IO, List, Dict, Set, Callable
 
 import yara_x as yara
@@ -63,7 +65,7 @@ class Options(object):
 
     def __init__(self, timeout: int = 10, verbose: bool = False, json: bool = False, output_dir: Union[str, None] = None,
                  typing: Union[str, None] = 'magic', entry_max_scan_size: int = DEFAULT_ENTRY_MAX_SCAN_SIZE,
-                 scan_depth=2, recursive: bool = False,
+                 scan_depth=2, recursive: bool = False, threads: int = 1,
                  include_trackers: bool = False, include_types: bool = False, print_filter: PrintFilter = None):
         """Scan options.
         Holds user-supplied options governing how APKiD behaves.
@@ -98,6 +100,9 @@ class Options(object):
             If 0, don't recurse into nested archives.
             Note: It's possible to construct a malicious ZIP which can be infinitely nested. It's therefore necessary to limit the scan depth.
             Don't get cheeky and think you can set this value to 1000 and scan random malware without blowing up your memory.
+        threads : integer, optional (default=1)
+            Number of threads used to scan files and ZIP entries. 1 is sequential.
+            0 means one thread per CPU, at most 8.
         include_trackers : boolean, optional (default=False)
             If true, scans for embedded trackers using rules from exodus.
         recursive : boolean, optional (default=True)
@@ -111,6 +116,7 @@ class Options(object):
         self.scan_depth = scan_depth
         self.include_trackers = include_trackers
         self.recursive = recursive
+        self.threads = threads
         self.rules_manager = RulesManager(include_trackers=include_trackers)
         self.output = OutputFormatter(
             json_output=json,
@@ -135,12 +141,38 @@ class Scanner(object):
         # APKiD never reads ScanResults.module_outputs
         if hasattr(self.scanner, 'set_collect_module_outputs'):
             self.scanner.set_collect_module_outputs(False)
+        # yara_x.Scanner is bound to the thread that created it, so worker
+        # threads get their own instead of sharing self.scanner.
+        self._tls = threading.local()
+        self._owner_thread = threading.current_thread()
+
+    def _thread_scanner(self) -> yara.Scanner:
+        scanner = getattr(self._tls, 'scanner', None)
+        if scanner is None:
+            if threading.current_thread() is self._owner_thread:
+                scanner = self.scanner
+            else:
+                scanner = yara.Scanner(self.rules)
+                try:
+                    scanner.set_timeout(self.options.timeout)
+                except Exception:
+                    pass
+                if hasattr(scanner, 'set_collect_module_outputs'):
+                    scanner.set_collect_module_outputs(False)
+            self._tls.scanner = scanner
+        return scanner
+
+    def _thread_count(self) -> int:
+        threads = getattr(self.options, 'threads', 1)
+        if not threads or threads < 0:
+            threads = min(8, os.cpu_count() or 1)
+        return max(1, threads)
 
     def _scan_data(self, data: bytes):
         # yara-x raises TimeoutError on timeout (unlike yara which returns
         # partial matches). Treat timeout as no matches to keep scanning.
         try:
-            return self.scanner.scan(data).matching_rules
+            return self._thread_scanner().scan(data).matching_rules
         except yara.TimeoutError:
             if self.options.verbose:
                 print("[W] YARA-X scan timed out", file=sys.stderr)
@@ -159,8 +191,23 @@ class Scanner(object):
             self.scan_directory(path)
 
     def scan_directory(self, dir_path: str) -> None:
-        for file_path in self._yield_file_paths(dir_path):
-            self.scan(file_path)
+        file_paths = list(self._yield_file_paths(dir_path))
+        workers = self._thread_count()
+        if workers == 1 or len(file_paths) < 2:
+            for file_path in file_paths:
+                self.scan(file_path)
+            return
+        # Workers reuse this Scanner; the tls flag keeps their zip-entry
+        # scanning sequential so the two levels don't nest thread pools.
+        def _mark_in_pool():
+            self._tls.in_pool = True
+        all_results = []
+        with ThreadPoolExecutor(max_workers=workers, initializer=_mark_in_pool) as pool:
+            for results in pool.map(self.scan_file, file_paths):
+                if len(results) > 0:
+                    all_results.append(results)
+        for results in all_results:
+            self.options.output.write(results)
 
     def scan_file(self, file_path: str) -> Dict[str, list]:
         results = []
@@ -198,9 +245,25 @@ class Scanner(object):
 
     def _scan_zip(self, zf: zipfile.ZipFile, depth=0, prefix='') -> Dict[str, list]:
         results: Dict[str, list] = {}
-        for info in zf.infolist():
-            if info.is_dir():
-                continue
+        infos = [info for info in zf.infolist() if not info.is_dir()]
+        workers = self._thread_count()
+        if workers > 1 and depth == 0 and len(infos) > 1 and not getattr(self._tls, 'in_pool', False):
+            # yara_x releases the GIL while scanning, so entries scanned on
+            # different threads run in parallel; the shared zipfile is safe
+            # because ZipExtFile serializes reads on the underlying file.
+            def _scan_entry(info):
+                try:
+                    self._scan_zip_entry(zf, info, results, depth, prefix)
+                except Exception as e:
+                    stack = traceback.format_exc()
+                    print(f"Exception scanning {info.filename} in {zf.filename}, depth={depth}: {stack}",
+                        file=sys.stderr)
+            with ThreadPoolExecutor(max_workers=workers) as pool:
+                futures = [pool.submit(_scan_entry, info) for info in infos]
+                for future in as_completed(futures):
+                    future.result()
+            return results
+        for info in infos:
             try:
                 self._scan_zip_entry(zf, info, results, depth, prefix)
             except Exception as e:

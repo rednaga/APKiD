@@ -30,6 +30,8 @@ import zipfile
 
 import pytest
 
+from concurrent.futures import ThreadPoolExecutor
+
 from apkid.apkid import MIN_DECODER_MEMORY, Scanner
 from .factories import make_temp_zip, make_temp_xz_zip, make_temp_file, make_zip
 
@@ -367,3 +369,37 @@ def test_scan_skips_regular_entry_over_max_scan_size(scanner: Scanner):
         results = scanner.scan_file(tz.name)
 
     assert f'{tz.name}!classes.dex' not in results
+
+
+def test_threaded_scan_matches_sequential_scan(scanner: Scanner):
+    entries = {
+        'classes.dex': b'dex\n' + b'A' * 64,
+        'classes2.dex': b'dex\n' + b'B' * 64,
+        'nested.zip': make_zip({'inner.dex': b'dex\n'}).read(),
+        'assets/picture.png': b'\x89PNG' + b'C' * 32,
+    }
+    with make_temp_zip(entries) as tz:
+        scanner.options.threads = 1
+        sequential = scanner.scan_file(tz.name)
+        scanner.options.threads = 8
+        threaded = scanner.scan_file(tz.name)
+
+    def normalize(results):
+        return {key: sorted(m.identifier for m in matches)
+                for key, matches in results.items()}
+
+    assert normalize(threaded) == normalize(sequential)
+
+
+def test_scanner_built_on_worker_thread_is_usable_from_any_thread(rules, options):
+    holder = {}
+
+    def build():
+        holder['scanner'] = Scanner(rules=rules, options=options)
+
+    with ThreadPoolExecutor(1) as pool:
+        pool.submit(build).result()
+        scanner = holder['scanner']
+        assert len(pool.submit(lambda: scanner._scan_data(b'dex\n' + b'A' * 32)).result()) > 0
+
+    assert len(scanner._scan_data(b'dex\n' + b'B' * 32)) > 0
