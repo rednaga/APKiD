@@ -35,7 +35,7 @@ private rule short_unicode_field_names : internal
 
   condition:
     is_dex and
-    for 3 i in (0..dex.header.field_ids_size) : (dex.field[i].name matches /[^\x00-\x7F]{1,4}/)
+    dex.unicode_field_names_count >= 3
 }
 
 private rule short_unicode_method_names : internal
@@ -45,7 +45,7 @@ private rule short_unicode_method_names : internal
 
   condition:
     is_dex and
-    for 3 i in (0..dex.header.method_ids_size) : (dex.method[i].name matches /[^\x00-\x7F]{1,4}/)
+    dex.unicode_method_names_count >= 3
 }
 
 rule dexguard_a : obfuscator
@@ -85,7 +85,7 @@ rule dexguard_a : obfuscator
     is_dex and
     $opcodes and
     all of ($a, $b, $c) and
-    uint32(dex.header.data_offset + dex.header.data_size - 4) == 0
+    uint32(dex.header.data_off + dex.header.data_size - 4) == 0
 }
 
 rule dexguard_b : obfuscator

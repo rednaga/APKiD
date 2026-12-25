@@ -27,7 +27,7 @@
 import argparse
 
 from typing import Optional
-from apkid.apkid import Scanner, Options
+from apkid.apkid import Scanner, Options, DEFAULT_ENTRY_MAX_SCAN_SIZE
 from apkid.output import PrintFilter
 from . import __version__
 
@@ -51,10 +51,13 @@ def get_parser():
                           help="recurse into subdirectories")
     scanning.add_argument('--scan-depth', type=int, default=2,
                           help="how deep to go when scanning nested zips")
-    scanning.add_argument('--entry-max-scan-size', type=int, default=100 * 1024 * 1024,
+    scanning.add_argument('--entry-max-scan-size', type=int, default=DEFAULT_ENTRY_MAX_SCAN_SIZE,
                           help="max zip entry size to scan in bytes, 0 = no limit")
     scanning.add_argument('--typing', choices=('magic', 'filename', 'none'), default='magic',
                           help="method to decide which files to scan")
+    scanning.add_argument('--threads', type=int, default=1,
+                          help="scan files and zip entries in parallel; 0 = auto (one per CPU, at most 8); "
+                               "with more than one thread, --print-matches output may interleave")
     scanning.add_argument('-st', '--scan-trackers', action='store_true', default=False,
                           help="scans for embedded trackers")
 
@@ -96,6 +99,7 @@ def build_options(args) -> Options:
         typing=args.typing,
         entry_max_scan_size=args.entry_max_scan_size,
         scan_depth=args.scan_depth,
+        threads=args.threads,
         include_trackers=args.scan_trackers,
         recursive=args.recursive,
         include_types=args.include_types,
