@@ -174,7 +174,7 @@ PyPI:
 
    ./prep-release.py readme
    rm -f dist/*
-   python setup.py sdist bdist_wheel
+   python -m build
    twine upload --repository-url https://upload.pypi.org/legacy/ dist/*
 
 For more information see `Packaging

@@ -1,0 +1,66 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "apkid"
+dynamic = ["version"]
+description = "Android Package Identifier"
+readme = "README.rst"
+requires-python = ">=3.11"
+license = { text = "GPL & Commercial" }
+authors = [
+    { name = "Caleb Fenton & Tim Strazzere", email = "rednaga@protonmail.com" },
+]
+keywords = ["android", "analysis", "reversing", "malware", "apk", "dex", "dalvik"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: GNU General Public License v3 (GPLv3)",
+    "License :: Other/Proprietary License",
+    "Natural Language :: English",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Security",
+    "Topic :: Utilities",
+]
+dependencies = [
+    # Pinned: compiled rules are tied to the exact engine build.
+    "yarax-python-dex==1.25.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "build",
+    "mypy",
+    "pypandoc",
+    "twine",
+]
+test = [
+    "delayed-assert",
+    "factory_boy",
+    "mock",
+    "pytest",
+    "pytest-cov",
+    "pytest-factoryboy",
+    "pytest-flask",
+    "pytest-runner",
+    "tox",
+]
+
+[project.urls]
+Homepage = "https://github.com/rednaga/APKiD"
+
+[project.scripts]
+apkid = "apkid.main:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "apkid.__version__" }
+
+[tool.setuptools.packages.find]
+exclude = ["docs*", "tests*"]
+
+[tool.setuptools.package-data]
+apkid = ["rules/**/*"]
