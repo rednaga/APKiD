@@ -759,3 +759,155 @@ rule manxi_sec : packer
   condition:
     is_dex and any of them
 }
+
+rule tianyu_dex : packer
+{
+  meta:
+    description = "360 Tianyu (Jiagu)"
+    url         = "http://jiagu.360.cn/"
+    sample      = "4b994d49e5a40e73a6af737574d832b268b5182bb2ccd5ae9619b7a2b6912be2"
+    author      = "jordi-murgo"
+
+  strings:
+    // Lcom/stub/StubApp;
+    $stub = {
+      00 12 4C 63 6F 6D 2F 73 74 75 62 2F 53 74 75 62
+      41 70 70 3B 00
+    }
+    $util = "Lcom/tianyu/util/"
+
+  condition:
+    is_dex and all of them
+}
+
+rule safedeep_dex : packer
+{
+  meta:
+    description = "SafeDeep Jiagu"
+    sample      = "e12e2afef8d7bc02b897fa96b0b40e575cfcd280ea3dee24e3144522b5a7e9fa"
+    author      = "jordi-murgo"
+
+  strings:
+    // Lcom/safedeep/jiagu/StubApp;
+    $stub = {
+      00 1C 4C 63 6F 6D 2F 73 61 66 65 64 65 65 70 2F
+      6A 69 61 67 75 2F 53 74 75 62 41 70 70 3B 00
+    }
+
+  condition:
+    is_dex and $stub
+}
+
+rule frezrik_jiagu_dex : packer
+{
+  meta:
+    description = "Frezrik Jiagu"
+    sample      = "977a412a07ee0f208d4275309ced8b7fb3a900c29e2d5c2039e381a371bdd60a"
+    author      = "jordi-murgo"
+
+  strings:
+    // Lcom/frezrik/jiagu/StubApp;
+    $stub = {
+      00 1B 4C 63 6F 6D 2F 66 72 65 7A 72 69 6B 2F 6A
+      69 61 67 75 2F 53 74 75 62 41 70 70 3B 00
+    }
+
+  condition:
+    is_dex and $stub
+}
+
+rule danatech_shell_dex : packer
+{
+  meta:
+    description = "Danatech Shell"
+    sample      = "d962858b4976728afec83b237acba108f1647eb640421c7da010a35f4d97f586"
+    author      = "jordi-murgo"
+
+  strings:
+    // Lcn/danatech/hardening/shell/ShellApplication;
+    $app = {
+      00 2E 4C 63 6E 2F 64 61 6E 61 74 65 63 68 2F 68
+      61 72 64 65 6E 69 6E 67 2F 73 68 65 6C 6C 2F 53
+      68 65 6C 6C 41 70 70 6C 69 63 61 74 69 6F 6E 3B
+      00
+    }
+    // Lcn/danatech/hardening/shell/ShellNative;
+    $native = {
+      00 29 4C 63 6E 2F 64 61 6E 61 74 65 63 68 2F 68
+      61 72 64 65 6E 69 6E 67 2F 73 68 65 6C 6C 2F 53
+      68 65 6C 6C 4E 61 74 69 76 65 3B 00
+    }
+
+  condition:
+    is_dex and all of them
+}
+
+rule mike_jiagu_shell_dex : packer
+{
+  meta:
+    description = "Custom Jiagu-style shell (com.mike.jiagu.shell)"
+    sample      = "fe1fc7d7f143e5506a0c8313c946ed855374e47a344557518a7629d5573db993"
+    sample2     = "12c4efa1116820e13722c5bbd03cad190fdda7dd1ce160996545a797ef55e707"
+    author      = "jordi-murgo"
+
+  strings:
+    // Lcom/mike/jiagu/shell/ShellProxyApp;
+    $app = {
+      00 24 4C 63 6F 6D 2F 6D 69 6B 65 2F 6A 69 61 67
+      75 2F 73 68 65 6C 6C 2F 53 68 65 6C 6C 50 72 6F
+      78 79 41 70 70 3B 00
+    }
+    // Lcom/mike/jiagu/shell/ShellRuntime;
+    $runtime = {
+      00 23 4C 63 6F 6D 2F 6D 69 6B 65 2F 6A 69 61 67
+      75 2F 73 68 65 6C 6C 2F 53 68 65 6C 6C 52 75 6E
+      74 69 6D 65 3B 00
+    }
+    // Lcom/mike/jiagu/shell/PayloadMetadata;
+    $metadata = {
+      00 26 4C 63 6F 6D 2F 6D 69 6B 65 2F 6A 69 61 67
+      75 2F 73 68 65 6C 6C 2F 50 61 79 6C 6F 61 64 4D
+      65 74 61 64 61 74 61 3B 00
+    }
+
+  condition:
+    is_dex and all of them
+}
+
+rule nmmp_dex : packer
+{
+  meta:
+    description = "nmmp (dex2c/VMP)"
+    url         = "https://github.com/maoabc/nmmp"
+    sample      = "18add1bd7c563d5ed35b4c6b85e3bb4a4e80d05ad035e1d24dc853890f701afa"
+    author      = "jordi-murgo"
+
+  strings:
+    // Lcom/nmmedit/protect/NativeUtil;
+    $native_util = {
+      00 20 4C 63 6F 6D 2F 6E 6D 6D 65 64 69 74 2F 70
+      72 6F 74 65 63 74 2F 4E 61 74 69 76 65 55 74 69
+      6C 3B 00
+    }
+    $classes_init = "classesInit0"
+    $nmmp = "nmmp"
+
+  condition:
+    is_dex and all of them
+}
+
+rule yidun_dex : packer
+{
+  meta:
+    description = "yidun"
+    url         = "https://dun.163.com/product/app-protect"
+    sample      = "86c1595cadba1a459254c619b7e3d49693eba5121643eb9bb714d58d5891fd1e"
+    author      = "jordi-murgo"
+
+  strings:
+    $wrapper    = "Lcom/netease/nis/wrapper/"
+    $sdkwrapper = "Lcom/netease/nis/sdkwrapper/"
+
+  condition:
+    is_dex and any of them
+}

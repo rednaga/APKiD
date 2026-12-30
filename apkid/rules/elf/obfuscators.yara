@@ -1022,3 +1022,55 @@ rule kilij : obfuscator
   condition:
     is_elf and #sym >= 3
 }
+
+rule omvll : obfuscator
+{
+  meta:
+    description = "O-MVLL"
+    url         = "https://github.com/open-obfuscator/o-mvll"
+    sample      = "TODO"
+    author      = "jordi-murgo"
+
+  strings:
+    $decode   = "__omvll_decode"
+    $ctor     = "__omvll_ctor_"
+    $asm_func = "__omvll_asm_func"
+    $asm_jit  = "__omvll_asm_jit"
+
+  condition:
+    is_elf and any of them
+}
+
+rule pluto : obfuscator
+{
+  meta:
+    description = "Pluto (LLVM obfuscator)"
+    url         = "https://github.com/bluesadi/Pluto"
+    sample      = "TODO"
+    author      = "jordi-murgo"
+
+  strings:
+    $arr = "decrypt.arr."
+    $int = "decrypt.int."
+
+  condition:
+    is_elf and any of them
+}
+
+rule polaris : obfuscator
+{
+  meta:
+    description = "Polaris (LLVM obfuscator)"
+    url         = "https://github.com/za233/Polaris-Obfuscator"
+    sample      = "TODO"
+    author      = "jordi-murgo"
+
+  strings:
+    $merged    = "__merged_function"
+    $globalenc = "__obfu_globalenc_dec"
+    $alias     = "__obfu_aliasaccess_getter"
+    $backend   = "backend-obfu"
+
+  condition:
+    is_elf and any of them
+}
