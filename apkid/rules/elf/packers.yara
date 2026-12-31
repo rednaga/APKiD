@@ -711,16 +711,41 @@ rule jiagu_native : packer
     author      = "Govind Sharma"
 
   strings:
-    $a = "libz.so"
-    $b = "uncompress"
-    $c = "libjiagu"
-    $d = "JIAGU_APP_NAME"
-    $e = "JIAGU_SO_BASE_NAME"
-    $f = "JIAGU_ENCRYPTED_DEX_NAME"
-    $g = "JIAGU_HASH_FILE_NAME"
+    $libz = "libz.so"
+    $uncompress = "uncompress"
+    $libjiagu = "libjiagu"
+    $app_name = "JIAGU_APP_NAME"
+    $so_base = "JIAGU_SO_BASE_NAME"
+    $encrypted_dex = "JIAGU_ENCRYPTED_DEX_NAME"
+    $hash_file = "JIAGU_HASH_FILE_NAME"
 
   condition:
-    is_elf and ($a and $b and $c) and any of ($d, $e, $f, $g)
+    is_elf and (
+      all of ($app_name, $so_base, $encrypted_dex, $hash_file) or
+      ($libz and $uncompress and $libjiagu and any of ($app_name, $so_base, $encrypted_dex, $hash_file))
+    )
+}
+
+rule frezrik_jiagu : packer
+{
+  meta:
+    description = "Frezrik Jiagu"
+    url         = "https://github.com/Frezrik/Jiagu/"
+    sample      = "977a412a07ee0f208d4275309ced8b7fb3a900c29e2d5c2039e381a371bdd60a"
+    sample2     = "e12e2afef8d7bc02b897fa96b0b40e575cfcd280ea3dee24e3144522b5a7e9fa"
+    author      = "jordi-murgo"
+
+  strings:
+    // The Java package and log tag vary across builds of this loader.
+    $registration = "jiagu native registration failed"
+    $cookie       = "g_sdk_int Update cookie failed"
+    $dex          = "vm.dex"
+    $odex         = "vm.odex"
+    $mmap         = "ANONYMOUS mmap failed"
+    $elements     = "Elements size:%d, dex File size: %d"
+
+  condition:
+    is_elf and all of ($registration, $cookie, $dex, $odex) and any of ($mmap, $elements)
 }
 
 rule blackmod : packer

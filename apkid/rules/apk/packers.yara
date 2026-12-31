@@ -1233,3 +1233,19 @@ rule dexguard_packer : packer
   condition:
     is_apk and any of them
 }
+
+rule nmmp : packer
+{
+  meta:
+    description = "nmmp (dex2c/VMP)"
+    url         = "https://github.com/maoabc/nmmp"
+    sample      = "18add1bd7c563d5ed35b4c6b85e3bb4a4e80d05ad035e1d24dc853890f701afa"
+    author      = "jordi-murgo"
+
+  strings:
+    $lib_nmmp  = /lib\/(arm.*|x86.*)\/libnmmp\.so/
+    $lib_nmmvm = /lib\/(arm.*|x86.*)\/libnmmvm\.so/
+
+  condition:
+    is_apk and all of them
+}

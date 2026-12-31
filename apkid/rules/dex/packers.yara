@@ -759,3 +759,45 @@ rule manxi_sec : packer
   condition:
     is_dex and any of them
 }
+
+rule jiagu : packer
+{
+  meta:
+    description = "Jiagu (Tianyu loader)"
+    url         = "http://jiagu.360.cn/"
+    sample      = "4b994d49e5a40e73a6af737574d832b268b5182bb2ccd5ae9619b7a2b6912be2"
+    author      = "jordi-murgo"
+
+  strings:
+    // Loader-stub constants shared by independent apps, independent of the
+    // Java packages that the packer can rename.
+    $lib = "libjgdtc.so"
+    $x86_bridge = "jiagu_x86"
+    $switch = "ChangeTopApplication"
+    $entry = "strEntryApplication"
+
+  condition:
+    is_dex and all of them
+}
+
+rule nmmp_dex : packer
+{
+  meta:
+    description = "nmmp (dex2c/VMP)"
+    url         = "https://github.com/maoabc/nmmp"
+    sample      = "18add1bd7c563d5ed35b4c6b85e3bb4a4e80d05ad035e1d24dc853890f701afa"
+    author      = "jordi-murgo"
+
+  strings:
+    // Lcom/nmmedit/protect/NativeUtil;
+    $native_util = {
+      00 20 4C 63 6F 6D 2F 6E 6D 6D 65 64 69 74 2F 70
+      72 6F 74 65 63 74 2F 4E 61 74 69 76 65 55 74 69
+      6C 3B 00
+    }
+    $classes_init = "classesInit0"
+    $nmmp = "nmmp"
+
+  condition:
+    is_dex and all of them
+}
