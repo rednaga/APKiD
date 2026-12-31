@@ -702,6 +702,24 @@ rule build38 : protector
     is_elf and any of them
 }
 
+rule xopprotector : protector
+{
+  meta:
+    description = "XopProtector"
+    url         = "https://github.com/xopJack/XopProtector"
+    sample      = "0ccf7d37f86f66b740155ab4d28c35319f6b88d4da87d97768d231d4aa28f165"
+    sample2     = "4db18298c3f3ea7699dfe222206d77a8b87fd7025dcf5cd5b988fd79f73f3465"
+    author      = "jordi-murgo"
+
+  strings:
+    $pdx1 = "dexes.zip PDX1 decrypt failed"
+    $code = "code.bin methods do not match extracted DEX"
+    $pvm2 = "PVM2 bad scratch_extra"
+
+  condition:
+    is_elf and 2 of them
+}
+
 rule dpt_shell : protector
 {
   meta:
@@ -716,7 +734,8 @@ rule dpt_shell : protector
 
   condition:
     is_elf and
-    any of them and
+    // XopProtector also uses bytehook_tag and a .bitcode section.
+    ($libname or ($bhook and not xopprotector)) and
     for any i in (0 .. elf.number_of_sections): (
       elf.sections[i].name == ".bitcode"
     )

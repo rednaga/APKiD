@@ -311,6 +311,27 @@ rule xiaomi_xsof_sdk : protector
     is_dex and #s > 1
 }
 
+rule xopprotector : protector
+{
+  meta:
+    description = "XopProtector"
+    url         = "https://github.com/xopJack/XopProtector"
+    sample      = "0ccf7d37f86f66b740155ab4d28c35319f6b88d4da87d97768d231d4aa28f165"
+    sample2     = "4db18298c3f3ea7699dfe222206d77a8b87fd7025dcf5cd5b988fd79f73f3465"
+    author      = "jordi-murgo"
+
+  strings:
+    // Both proxy names also occur in DPT Shell. Require the loader's asset paths.
+    $app     = "/ProxyApplication;\x00"
+    $factory = "/ProxyComponentFactory;\x00"
+    $config  = "assets/protector/config.json\x00"
+    $dexes   = "assets/protector/dexes.zip\x00"
+    $code    = "assets/protector/code.bin\x00"
+
+  condition:
+    is_dex and all of them
+}
+
 rule dpt_shell : protector
 {
   meta:
