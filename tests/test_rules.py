@@ -107,7 +107,7 @@ def test_jiagu_loader_markers_are_independent_of_names(rules_manager):
     markers = [b"libjgdtc.so", b"jiagu_x86", b"ChangeTopApplication", b"strEntryApplication"]
 
     def matches(data):
-        return "tianyu_dex" in {r.identifier for r in rules.scan(data).matching_rules}
+        return "jiagu" in {r.identifier for r in rules.scan(data).matching_rules}
 
     dex = b"dex\n035\x00" + bytes(104)
     dex += b"Lorg/example/RenamedApplication;\x00"

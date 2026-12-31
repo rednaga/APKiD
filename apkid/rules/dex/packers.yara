@@ -760,10 +760,10 @@ rule manxi_sec : packer
     is_dex and any of them
 }
 
-rule tianyu_dex : packer
+rule jiagu : packer
 {
   meta:
-    description = "360 Jiagu (Tianyu loader)"
+    description = "Jiagu (Tianyu loader)"
     url         = "http://jiagu.360.cn/"
     sample      = "4b994d49e5a40e73a6af737574d832b268b5182bb2ccd5ae9619b7a2b6912be2"
     author      = "jordi-murgo"
