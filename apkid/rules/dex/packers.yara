@@ -801,19 +801,3 @@ rule nmmp_dex : packer
   condition:
     is_dex and all of them
 }
-
-rule yidun_dex : packer
-{
-  meta:
-    description = "yidun"
-    url         = "https://dun.163.com/product/app-protect"
-    sample      = "86c1595cadba1a459254c619b7e3d49693eba5121643eb9bb714d58d5891fd1e"
-    author      = "jordi-murgo"
-
-  strings:
-    $wrapper    = "Lcom/netease/nis/wrapper/"
-    $sdkwrapper = "Lcom/netease/nis/sdkwrapper/"
-
-  condition:
-    is_dex and any of them
-}
