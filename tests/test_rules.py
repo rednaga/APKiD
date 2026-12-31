@@ -130,3 +130,25 @@ def test_jiagu_native_markers_are_independent_of_names(rules_manager):
     # Preserve the older signature that also requires these library strings.
     assert matches(elf + b"\x00".join([b"libz.so", b"uncompress", b"libjiagu", markers[0]]))
     assert not matches(elf + b"\x00".join([b"libz.so", b"uncompress", markers[0]]))
+
+
+def test_frezrik_jiagu_elf(rules_manager):
+    rules = rules_manager.compile()
+    elf = _minimal_elf()
+    core = (b"jiagu native registration failed\x00g_sdk_int Update cookie failed\x00"
+            b"vm.dex\x00vm.odex\x00")
+    extra = b"ANONYMOUS mmap failed"
+
+    def matches(data):
+        return {r.identifier: dict(r.metadata) for r in rules.scan(data).matching_rules
+                if r.identifier in ("jiagu_native", "frezrik_jiagu")}
+
+    for marker in (extra, b"Elements size:%d, dex File size: %d"):
+        hits = matches(elf + core + marker)
+        assert set(hits) == {"frezrik_jiagu"}
+        assert hits["frezrik_jiagu"]["description"] == "Frezrik Jiagu"
+        assert hits["frezrik_jiagu"]["url"] == "https://github.com/Frezrik/Jiagu/"
+
+    assert not matches(elf + core)
+    assert not matches(elf + core.replace(b"vm.odex", b"other") + extra)
+    assert not matches(core + extra)
