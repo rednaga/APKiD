@@ -1234,23 +1234,6 @@ rule dexguard_packer : packer
     is_apk and any of them
 }
 
-rule mike_jiagu_shell : packer
-{
-  meta:
-    description = "Custom Jiagu-style shell (com.mike.jiagu.shell)"
-    sample      = "fe1fc7d7f143e5506a0c8313c946ed855374e47a344557518a7629d5573db993"
-    sample2     = "12c4efa1116820e13722c5bbd03cad190fdda7dd1ce160996545a797ef55e707"
-    author      = "jordi-murgo"
-
-  strings:
-    $loader   = "lib/arm64-v8a/libjiagu_shell.so"
-    $payload  = "assets/jiagu/payload.bin"
-    $metadata = "assets/jiagu/metadata.properties"
-
-  condition:
-    is_apk and all of them
-}
-
 rule nmmp : packer
 {
   meta:

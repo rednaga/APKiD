@@ -91,3 +91,42 @@ def test_xopprotector_and_dpt_shell_elf(rules_manager):
     assert matches(b"\x00libdpt.so\x00") == {"dpt_shell"}
     assert matches(shared + runtime) == {"xopprotector"}
     assert matches(b"dexes.zip PDX1 decrypt failed\x00") == set()
+
+
+def _minimal_elf():
+    names = b"\x00.shstrtab\x00.bitcode\x00"
+    header = struct.pack("<16sHHIQQQIHHHHHH", b"\x7fELF\x02\x01\x01", 3, 62, 1,
+                         0, 0, 64, 0, 64, 0, 0, 64, 3, 1)
+    table = struct.pack("<IIQQQQIIQQ", 1, 3, 0, 0, 256, len(names), 0, 0, 1, 0)
+    section = struct.pack("<IIQQQQIIQQ", names.index(b".bitcode"), 1, 0, 0, 0, 0, 0, 0, 1, 0)
+    return header + bytes(64) + table + section + names
+
+
+def test_jiagu_loader_markers_are_independent_of_names(rules_manager):
+    rules = rules_manager.compile()
+    markers = [b"libjgdtc.so", b"jiagu_x86", b"ChangeTopApplication", b"strEntryApplication"]
+
+    def matches(data):
+        return "tianyu_dex" in {r.identifier for r in rules.scan(data).matching_rules}
+
+    dex = b"dex\n035\x00" + bytes(104)
+    dex += b"Lorg/example/RenamedApplication;\x00"
+    dex += b"".join(bytes([len(marker)]) + marker + b"\x00" for marker in markers)
+    assert matches(dex)
+    assert not matches(dex.replace(markers[0], b"libother.so"))
+
+
+def test_jiagu_native_markers_are_independent_of_names(rules_manager):
+    rules = rules_manager.compile()
+    elf = _minimal_elf()
+    markers = [b"JIAGU_APP_NAME", b"JIAGU_SO_BASE_NAME",
+               b"JIAGU_ENCRYPTED_DEX_NAME", b"JIAGU_HASH_FILE_NAME"]
+
+    def matches(data):
+        return "jiagu_native" in {r.identifier for r in rules.scan(data).matching_rules}
+
+    assert matches(elf + b"\x00".join(markers))
+    assert not matches(elf + b"\x00".join(markers[:-1]))
+    # Preserve the older signature that also requires these library strings.
+    assert matches(elf + b"\x00".join([b"libz.so", b"uncompress", b"libjiagu", markers[0]]))
+    assert not matches(elf + b"\x00".join([b"libz.so", b"uncompress", markers[0]]))

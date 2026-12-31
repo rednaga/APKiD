@@ -711,16 +711,19 @@ rule jiagu_native : packer
     author      = "Govind Sharma"
 
   strings:
-    $a = "libz.so"
-    $b = "uncompress"
-    $c = "libjiagu"
-    $d = "JIAGU_APP_NAME"
-    $e = "JIAGU_SO_BASE_NAME"
-    $f = "JIAGU_ENCRYPTED_DEX_NAME"
-    $g = "JIAGU_HASH_FILE_NAME"
+    $libz = "libz.so"
+    $uncompress = "uncompress"
+    $libjiagu = "libjiagu"
+    $app_name = "JIAGU_APP_NAME"
+    $so_base = "JIAGU_SO_BASE_NAME"
+    $encrypted_dex = "JIAGU_ENCRYPTED_DEX_NAME"
+    $hash_file = "JIAGU_HASH_FILE_NAME"
 
   condition:
-    is_elf and ($a and $b and $c) and any of ($d, $e, $f, $g)
+    is_elf and (
+      all of ($app_name, $so_base, $encrypted_dex, $hash_file) or
+      ($libz and $uncompress and $libjiagu and any of ($app_name, $so_base, $encrypted_dex, $hash_file))
+    )
 }
 
 rule blackmod : packer
