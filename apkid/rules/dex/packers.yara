@@ -772,9 +772,7 @@ rule promon_dex : packer
   strings:
     $class_prefix = { 00 ?? 4C 6E 6F 2F 70 72 6F 6D 6F 6E 2F 73 68 69 65 6C
                       64 2F } // Lno/promon/shield/
-    $pipl = { 00 19 6E 6F 2E 70 72 6F 6D 6F 6E 2E 73 68 69 65 6C 64
-              2E 73 64 6B 2E 70 69 70 6C 00 } // no.promon.shield.sdk.pipl
 
   condition:
-    is_dex and any of them
+    is_dex and all of them
 }
