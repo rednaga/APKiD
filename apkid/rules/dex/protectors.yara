@@ -592,3 +592,38 @@ rule google_playintegrity_api : protector
   condition:
     is_dex and all of them
 }
+
+rule onespan_dex : protector
+{
+  // https://github.com/rednaga/APKiD/issues/504
+  meta:
+    description = "OneSpan App Shielding"
+    url         = "https://www.onespan.com/"
+    sample      = "d0d49db7ddb055233457cafec4c15378565c153a71db415ebbf7870d5bff3236" // com.onespan.appshielding.sample.allinone
+    author      = "nocoe-ohayo"
+
+  strings:
+    $class_prefix = { 00 ?? 4C 63 6F 6D 2F 6F 6E 65 73 70 61 6E 2F } // Lcom/onespan/
+    $malware      = { 00 18 4D 41 4C 57 41 52 45 5F 50 52 45 53 45 4E
+                      43 45 5F 4F 4E 45 53 50 41 4E 00 } // MALWARE_PRESENCE_ONESPAN
+
+  condition:
+    is_dex and all of them
+}
+
+rule threatfabric_dex : protector
+{
+  // https://github.com/rednaga/APKiD/issues/504
+  meta:
+    description = "ThreatFabric"
+    url         = "https://www.threatfabric.com/"
+    sample      = "d0d49db7ddb055233457cafec4c15378565c153a71db415ebbf7870d5bff3236" // com.onespan.appshielding.sample.allinone
+    author      = "nocoe-ohayo"
+
+  strings:
+    $class_prefix = { 00 ?? 4C 63 6F 6D 2F 74 68 72 65 61 74 66 61 62 72 69
+                      63 2F 73 64 6B 2F } // Lcom/threatfabric/sdk/
+
+  condition:
+    is_dex and all of them
+}

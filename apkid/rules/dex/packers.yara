@@ -759,3 +759,22 @@ rule manxi_sec : packer
   condition:
     is_dex and any of them
 }
+
+rule promon_dex : packer
+{
+  // https://github.com/rednaga/APKiD/issues/504
+  meta:
+    description = "Promon Shield"
+    url         = "https://promon.io/"
+    sample      = "d0d49db7ddb055233457cafec4c15378565c153a71db415ebbf7870d5bff3236" // com.onespan.appshielding.sample.allinone
+    author      = "nocoe-ohayo"
+
+  strings:
+    $class_prefix = { 00 ?? 4C 6E 6F 2F 70 72 6F 6D 6F 6E 2F 73 68 69 65 6C
+                      64 2F } // Lno/promon/shield/
+    $pipl = { 00 19 6E 6F 2E 70 72 6F 6D 6F 6E 2E 73 68 69 65 6C 64
+              2E 73 64 6B 2E 70 69 70 6C 00 } // no.promon.shield.sdk.pipl
+
+  condition:
+    is_dex and any of them
+}

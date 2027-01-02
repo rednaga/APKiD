@@ -217,6 +217,10 @@ rule build38 : protector
     $lib      = /lib\/(arm.*|x86.*)\/libtak\.so/
     $license  = "__license.tak"
     $license2 = "license.tak"
+    $config   = "assets/configFile.tak"
+    $base     = "assets/base.tak"
+    $server   = "assets/server.tak"
+    $hex      = /assets\/[0-9A-F]{64}\.tak/
 
   condition:
     is_apk and 2 of them
